@@ -79,7 +79,6 @@ type View =
   | { name: "details" }
   | { name: "issue" }
   | { name: "issued" }
-  | { name: "receipts" }
   | { name: "receipt"; id: string }
   | { name: "received"; declined: boolean };
 
@@ -182,7 +181,7 @@ function PrimaryBtn({ children, onClick, disabled, color = C.orange }: { childre
 
 // ---------------------------------------------------------------- sender
 
-function ManageStock({ onReceipt, onIssue, balance }: { onReceipt: () => void; onIssue: () => void; balance: number }) {
+function ManageStock({ onReceipt, onIssue }: { onReceipt: () => void; onIssue: () => void }) {
   const Action = ({ icon, title, text, onClick }: { icon: ReactNode; title: string; text: string; onClick: () => void }) => (
     <button type="button" onClick={onClick} className="bg-white shadow-[0_1px_2px_rgba(0,0,0,0.16)] p-[16px] flex items-center gap-[12px] text-left w-full">
       <span className="self-start text-[#C84C0E]">{icon}</span>
@@ -198,13 +197,6 @@ function ManageStock({ onReceipt, onIssue, balance }: { onReceipt: () => void; o
   return (
     <div className="px-[8px] flex flex-col gap-[16px]">
       <div className="px-[8px]"><Title>Manage Stock</Title></div>
-      <div className="bg-white shadow-[0_1px_2px_rgba(0,0,0,0.16)] p-[12px] flex flex-col gap-[8px]">
-        <span className="text-center" style={f(14, 400, C.grey)}>Stock Balance</span>
-        <div className="h-[6px] rounded-full bg-[#D6D5D4] mx-[16px] overflow-hidden">
-          <div className="h-full rounded-full" style={{ width: `${Math.min(100, (balance / 2000) * 100)}%`, background: C.green }} />
-        </div>
-        <span style={f(14, 400, C.green)}>{balance.toLocaleString()} Bednets</span>
-      </div>
       <Action icon={<Download className="size-[22px]" />} title="Record Stock Receipt" text="Create records for stock received at the warehouse" onClick={onReceipt} />
       <Action icon={<Upload className="size-[22px]" />} title="Record Stock Issued" text="Create records for stock sent out from the warehouse" onClick={onIssue} />
     </div>
@@ -378,9 +370,9 @@ function Success({ title, numberLabel, number, text, primary, secondary, onPrima
   number?: string;
   text: string;
   primary: string;
-  secondary: string;
+  secondary?: string;
   onPrimary: () => void;
-  onSecondary: () => void;
+  onSecondary?: () => void;
 }) {
   return (
     <div className="p-[8px] flex flex-col">
@@ -399,33 +391,17 @@ function Success({ title, numberLabel, number, text, primary, secondary, onPrima
       <div className="bg-white p-[8px] flex flex-col gap-[10px]">
         <p style={f(13, 400, C.grey)}>{text}</p>
         <PrimaryBtn onClick={onPrimary}>{primary}</PrimaryBtn>
-        <button type="button" onClick={onSecondary} className="w-full py-[9px] border bg-white" style={{ ...f(18, 500, C.orange), borderColor: C.orange }}>
-          {secondary}
-        </button>
+        {secondary && (
+          <button type="button" onClick={onSecondary} className="w-full py-[9px] border bg-white" style={{ ...f(18, 500, C.orange), borderColor: C.orange }}>
+            {secondary}
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
 // ---------------------------------------------------------------- receiver
-
-function Receipts({ list, onOpen }: { list: Receipt[]; onOpen: (id: string) => void }) {
-  return (
-    <div className="px-[8px] flex flex-col gap-[16px]">
-      <div className="px-[8px]"><Title>Pending Receipts</Title></div>
-      {list.length === 0 && <p className="px-[8px]" style={f(15, 400, C.grey)}>No pending receipts.</p>}
-      {list.map((r) => (
-        <button key={r.id} type="button" onClick={() => onOpen(r.id)} className="bg-white shadow-[0_1px_2px_rgba(0,0,0,0.16)] p-[16px] flex flex-col gap-[8px] text-left">
-          <span style={f(17, 700, C.text)}>{r.from}</span>
-          <TypeTag>{r.type}</TypeTag>
-          <span style={f(14, 400, C.grey)}>
-            {r.resource} · {r.sent} · Material Issue number {r.min}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function StockReceiptDetails({ r, onAccept, onDecline }: { r: Receipt; onAccept: (received: number) => void; onDecline: () => void }) {
   // Quantity received starts at the quantity sent, so a full delivery is one tap on Accept Stock
@@ -552,12 +528,10 @@ export default function PrdApp() {
   const back = (): (() => void) | undefined => {
     switch (view.name) {
       case "details":
-      case "receipts":
+      case "receipt":
         return () => setView({ name: "manage" });
       case "issue":
         return () => setView({ name: "details" });
-      case "receipt":
-        return () => setView({ name: "receipts" });
       default:
         return undefined;
     }
@@ -578,8 +552,12 @@ export default function PrdApp() {
 
         {view.name === "manage" && (
           <ManageStock
-            balance={balance[store]}
-            onReceipt={() => setView({ name: "receipts" })}
+            onReceipt={() => {
+              // Opens Stock Receipt Details straight away (no list); a used-up sample comes back for another try
+              const list = pending[store].length ? pending[store] : RECEIPTS[store];
+              if (!pending[store].length) setPending((p) => ({ ...p, [store]: RECEIPTS[store] }));
+              setView({ name: "receipt", id: list[0].id });
+            }}
             onIssue={() => {
               setType("");
               setIssuedTo("");
@@ -616,7 +594,6 @@ export default function PrdApp() {
             }}
           />
         )}
-        {view.name === "receipts" && <Receipts list={pending[store]} onOpen={(id) => setView({ name: "receipt", id })} />}
         {view.name === "receipt" && receipt && (
           <StockReceiptDetails
             key={receipt.id}
@@ -632,10 +609,8 @@ export default function PrdApp() {
           <Success
             title={view.declined ? "Stock declined" : "Material received successfully"}
             text={view.declined ? "Nothing was added to your stock. The full quantity goes back to the sending store on their next sync." : "The stock receipt has been recorded."}
-            primary="View Pending Receipts"
-            secondary="Go to Manage Stock"
-            onPrimary={() => setView({ name: "receipts" })}
-            onSecondary={() => setView({ name: "manage" })}
+            primary="Go to Manage Stock"
+            onPrimary={() => setView({ name: "manage" })}
           />
         )}
       </div>
