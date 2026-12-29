@@ -3,6 +3,7 @@ import {
   initialTransactions,
   deriveTransactionStatus,
   type Transaction,
+  type Resource,
 } from "./components/stock-receipt/data";
 import { HomeScreen } from "./components/stock-receipt/HomeScreen";
 import { ManageStockScreen } from "./components/stock-receipt/ManageStockScreen";
@@ -15,6 +16,7 @@ import { AefiFormsKitsScreen } from "./components/stock-receipt/AefiFormsKitsScr
 import { ReceiptsScreen } from "./components/stock-receipt/ReceiptsScreen";
 import { DetailsScreen } from "./components/stock-receipt/DetailsScreen";
 import { ScanResourcesScreen } from "./components/stock-receipt/ScanResourcesScreen";
+import { TransferReceiptScreen } from "./components/stock-receipt/TransferReceiptScreen";
 import { ReportDiscrepancyScreen, type ResourceUpdate } from "./components/stock-receipt/ReportDiscrepancyScreen";
 import { SuccessScreen } from "./components/stock-receipt/SuccessScreen";
 import type { TabKey } from "./components/stock-receipt/Tabs";
@@ -45,6 +47,12 @@ const SUCCESS_CONFIGS: Record<string, Omit<SuccessConfig, "onPrimary">> = {
   receipt: {
     title: "Stock Received Successfully",
     description: "The stock receipt has been recorded successfully. The received resources are now added to the warehouse stock.",
+    primaryLabel: "Record Another Receipt",
+    secondaryLabel: "Go to Home",
+  },
+  declined: {
+    title: "Stock Declined",
+    description: "Nothing was added to your stock. The full quantity goes back to the sending store on their next sync.",
     primaryLabel: "Record Another Receipt",
     secondaryLabel: "Go to Home",
   },
@@ -193,6 +201,42 @@ export default function App() {
             }}
             onSubmit={(resourceId, update) => applyResource(selected.id, resourceId, "discrepancy", update)}
           />
+        ) : view === "details" && selected && selected.type === "transfer" && selectedWasPending ? (
+          // NEW: Inter-Facility Transfer receipt, with Accept Stock and Decline Stock only
+          <TransferReceiptScreen
+            transaction={selected}
+            onBack={() => {
+              setSelectedId(null);
+              setView("list");
+            }}
+            onAccept={(got) => {
+              setTransactions((prev) =>
+                prev.map((t) => {
+                  if (t.id !== selected.id) return t;
+                  const resources = t.resources.map((r) => ({
+                    ...r,
+                    received: got[r.id],
+                    status: (got[r.id] === r.quantity ? "confirmed" : "discrepancy") as Resource["status"],
+                  }));
+                  return { ...t, resources, status: deriveTransactionStatus(resources) };
+                }),
+              );
+              setSelectedId(null);
+              setActiveTab("received");
+              showSuccess("receipt");
+            }}
+            onDecline={() => {
+              setTransactions((prev) =>
+                prev.map((t) => {
+                  if (t.id !== selected.id) return t;
+                  const resources = t.resources.map((r) => ({ ...r, received: 0, status: "discrepancy" as Resource["status"] }));
+                  return { ...t, resources, status: "discrepancy" };
+                }),
+              );
+              setSelectedId(null);
+              showSuccess("declined");
+            }}
+          />
         ) : view === "details" && selected ? (
           <DetailsScreen
             transaction={selected}
@@ -222,7 +266,7 @@ export default function App() {
             primaryLabel={SUCCESS_CONFIGS[successKey].primaryLabel}
             secondaryLabel="Go to Home"
             onPrimary={() => {
-              if (successKey === "receipt") { setActiveTab("pending"); setView("list"); }
+              if (successKey === "receipt" || successKey === "declined") { setActiveTab("pending"); setView("list"); }
               else if (successKey === "issue") setView("issue");
               else if (successKey === "return") setView("return");
               else if (successKey === "damaged") setView("damaged");
