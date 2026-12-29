@@ -472,7 +472,7 @@ function StockReceiptDetails({ r, onAccept, onDecline }: { r: Receipt; onAccept:
                 onChange={setRest}
                 labelStyle={f(16)}
                 options={reasons}
-                label="What happened to the rest?"
+                label="Reason for missing stock"
                 required
               />
             </>

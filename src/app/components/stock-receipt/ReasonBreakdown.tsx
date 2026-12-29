@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { X } from "lucide-react";
 import { ResourceMultiSelect } from "./ResourceMultiSelect";
 
 // Why less stock arrived than expected. Several reasons can apply, each with its own quantity.
@@ -52,9 +53,6 @@ export function ReasonBreakdown({ shortfall, unit, value, onChange, labelStyle, 
       <legend className="p-0" style={labelStyle}>
         {label}{required && <span style={{ color: "#b91900" }}> *</span>}
       </legend>
-      <span style={{ ...text, fontSize: "12px", color: "#505a5f" }}>
-        Select all that apply, then enter the quantity for each.
-      </span>
 
       {/* Multi-select dropdown (same as Resource(s)) */}
       <ResourceMultiSelect
@@ -62,12 +60,24 @@ export function ReasonBreakdown({ shortfall, unit, value, onChange, labelStyle, 
         selected={options.filter((r) => r in value)}
         onToggle={(r) => toggle(r as DiscrepancyReason)}
         placeholder="Select reason(s)"
+        removableChips
       />
 
       {/* One quantity under each selected reason */}
       {options.filter((r) => r in value).map((r) => (
-        <label key={r} className="flex flex-col gap-[4px] bg-[#f5f5f5] rounded-[4px] p-[12px] mt-[4px]">
-          <span style={{ ...text, fontWeight: 700, fontSize: "14px", color: "#0b4b66" }}>{r}</span>
+        <div key={r} className="flex flex-col gap-[4px] bg-[#f5f5f5] border border-[#d6d5d4] rounded-[4px] p-[12px] mt-[4px]">
+          <div className="flex items-center justify-between gap-[8px]">
+            <span style={{ ...text, fontWeight: 700, fontSize: "14px", color: "#0b4b66" }}>{r}</span>
+            <button
+              type="button"
+              onClick={() => toggle(r as DiscrepancyReason)}
+              aria-label={`Remove ${r}`}
+              className="flex items-center justify-center size-[24px] rounded-full hover:bg-[#e5e5e5]"
+            >
+              <X className="size-[18px] text-[#505a5f]" strokeWidth={2} />
+            </button>
+          </div>
+          <label className="flex flex-col gap-[4px]">
           <span style={{ ...text, fontWeight: 500, fontSize: "14px", color: "#0b0c0c" }}>
             Quantity ({unit})<span style={{ color: "#b91900" }}> *</span>
           </span>
@@ -82,7 +92,8 @@ export function ReasonBreakdown({ shortfall, unit, value, onChange, labelStyle, 
             className={`bg-white border rounded-[2px] px-[10px] py-[8px] outline-none focus:border-[#0b4b66] ${mismatch ? "border-[#b91900]" : "border-[#505a5f]"}`}
             style={inputStyle}
           />
-        </label>
+          </label>
+        </div>
       ))}
 
       {anyTicked && (

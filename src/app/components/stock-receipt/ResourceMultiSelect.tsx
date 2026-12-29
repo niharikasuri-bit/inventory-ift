@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 
 type ResourceMultiSelectProps = {
   options: string[];
@@ -8,6 +8,8 @@ type ResourceMultiSelectProps = {
   onClearAll?: () => void;
   placeholder?: string;
   disabled?: boolean;
+  /** Show an X on each chip that removes it. */
+  removableChips?: boolean;
 };
 
 export function ResourceMultiSelect({
@@ -17,6 +19,7 @@ export function ResourceMultiSelect({
   onClearAll,
   placeholder = "Select resource(s)",
   disabled,
+  removableChips,
 }: ResourceMultiSelectProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -103,10 +106,20 @@ export function ResourceMultiSelect({
           {selected.map((name) => (
             <span
               key={name}
-              className="inline-flex items-center rounded-[4px] px-[10px] py-[4px] border border-[#d6d5d4] bg-[#f2f2f2]"
+              className="inline-flex items-center gap-[6px] rounded-[4px] px-[10px] py-[4px] border border-[#d6d5d4] bg-[#f2f2f2]"
               style={{ fontFamily: "Roboto, sans-serif", fontSize: "14px", color: "#0b0c0c" }}
             >
               {name}
+              {removableChips && (
+                <button
+                  type="button"
+                  onClick={() => onToggle(name)}
+                  aria-label={`Remove ${name}`}
+                  className="-mr-[4px] flex items-center justify-center size-[18px] rounded-full hover:bg-[#d6d5d4]"
+                >
+                  <X className="size-[14px] text-[#505a5f]" strokeWidth={2.5} />
+                </button>
+              )}
             </span>
           ))}
           <button
