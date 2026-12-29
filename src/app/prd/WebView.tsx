@@ -35,7 +35,6 @@ const C = {
   page: "#EEEEEE",
   cardBorder: "#EFC0A8",
   link: "#1D70B8",
-  rowHi: "#E6EFF8",
   rowAlt: "#F5F5F5",
   tagBg: "#DEEFFF",
   tagText: "#0057BD",
@@ -532,7 +531,7 @@ export default function WebView() {
                   </thead>
                   <tbody>
                     {shown.map((t, i) => (
-                      <tr key={t.trn} style={{ background: t.type === "Inter-Facility Transfer" ? C.rowHi : i % 2 ? "#FFFFFF" : C.rowAlt }}>
+                      <tr key={t.trn} style={{ background: i % 2 ? "#FFFFFF" : C.rowAlt }}>
                         <TD>{t.trn}</TD>
                         <TD>{t.date}</TD>
                         <TD>
@@ -608,7 +607,7 @@ export default function WebView() {
                     </tr>
                   )}
                   {pending.map((p) => (
-                    <tr key={p.trn} style={{ background: p.type === "Inter-Facility Transfer" ? C.rowHi : "#FFFFFF" }}>
+                    <tr key={p.trn} style={{ background: "#FFFFFF" }}>
                       <TD>{p.trn}</TD>
                       <TD>{p.date}</TD>
                       <TD>
