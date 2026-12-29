@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowRight, Check, ChevronDown, Download, Menu, Search, Upload } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Download, Menu, Upload } from "lucide-react";
 import { DiscrepancyTag } from "../components/stock-receipt/DiscrepancyTag";
 import { ReasonBreakdown, reasonsValid, type ReasonQuantities } from "../components/stock-receipt/ReasonBreakdown";
 
@@ -139,7 +139,7 @@ function Label({ children, required }: { children: ReactNode; required?: boolean
 
 function ReadOnly({ label, value }: { label: string; value: string | number }) {
   return (
-    <label className="flex flex-col gap-[6px]">
+    <label className="flex flex-col gap-[4px]">
       <Label required>{label}</Label>
       <input readOnly tabIndex={-1} aria-readonly="true" value={value} className="px-[12px] py-[10px] border outline-none" style={{ ...f(16, 400, "#787878"), background: C.readonly, borderColor: "#D6D5D4" }} />
     </label>
@@ -219,16 +219,15 @@ function TransactionDetails({ store, type, setType, issuedTo, setIssuedTo, onNex
   setIssuedTo: (s: string) => void;
   onNext: () => void;
 }) {
-  const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const own = STORE_NAME[store];
-  const list = (type === "Inter-Facility Transfer" ? PEERS : TODAY_LIST).filter((s) => s.name !== own && s.name.toLowerCase().includes(q.toLowerCase()));
+  const list = (type === "Inter-Facility Transfer" ? PEERS : TODAY_LIST).filter((s) => s.name !== own);
   return (
     <>
       <div className="flex-1 overflow-y-auto pb-[16px]">
         <Card>
           <Title>Transaction Details</Title>
-          <label className="flex flex-col gap-[6px]">
+          <label className="flex flex-col gap-[4px]">
             <Label required>Select product</Label>
             <div className="relative">
               <select className={`${inputCls} appearance-none`} style={inputSt} defaultValue="Bednets">
@@ -238,8 +237,8 @@ function TransactionDetails({ store, type, setType, issuedTo, setIssuedTo, onNex
             </div>
           </label>
 
-          <fieldset className="flex flex-col gap-[6px]">
-            <legend className="mb-[6px]"><Label required>Transaction Type</Label></legend>
+          <fieldset className="flex flex-col gap-[4px]">
+            <legend className="mb-[4px]"><Label required>Transaction Type</Label></legend>
             <div className="flex flex-col">
               {TYPES.map((t) => (
                 <label key={t} className="flex items-center gap-[12px] py-[8px] cursor-pointer">
@@ -250,7 +249,6 @@ function TransactionDetails({ store, type, setType, issuedTo, setIssuedTo, onNex
                     onChange={() => {
                       setType(t);
                       setIssuedTo(""); // changing the type clears the receiver
-                      setQ("");
                     }}
                     className="size-[20px]"
                     style={{ accentColor: C.orange }}
@@ -261,35 +259,27 @@ function TransactionDetails({ store, type, setType, issuedTo, setIssuedTo, onNex
             </div>
           </fieldset>
 
-          {/* Issued to: searchable dropdown; the list opens on focus or typing and closes on pick */}
-          <div className="flex flex-col gap-[6px]">
+          {/* Issued to: dropdown; the list opens on tap and closes on pick */}
+          <div className="flex flex-col gap-[4px]">
             <Label required>Issued to</Label>
             <div className="relative">
-              <input
-                role="combobox"
+              <button
+                type="button"
+                aria-haspopup="listbox"
                 aria-expanded={open}
-                aria-controls="issued-to-list"
-                aria-label="Issued to"
+                aria-label={`Issued to${issuedTo ? `: ${issuedTo}` : ""}`}
                 disabled={!type}
-                value={open ? q : issuedTo}
-                onFocus={() => {
-                  setQ("");
-                  setOpen(true);
-                }}
-                onChange={(e) => {
-                  setQ(e.target.value);
-                  setOpen(true);
-                }}
+                onClick={() => setOpen((o) => !o)}
                 onBlur={() => setTimeout(() => setOpen(false), 150)}
-                placeholder="Search store"
-                className={`${inputCls} pr-[40px] disabled:bg-[#F2F2F2] disabled:cursor-not-allowed`}
+                className={`${inputCls} flex items-center justify-between text-left disabled:bg-[#F2F2F2] disabled:cursor-not-allowed`}
                 style={{ ...inputSt, borderColor: open ? C.orange : C.border }}
-              />
-              <Search className="absolute right-[12px] top-1/2 -translate-y-1/2 size-[18px] pointer-events-none" aria-hidden="true" />
+              >
+                <span style={f(16, 400, issuedTo ? C.text : "#787878")}>{issuedTo || "Select store"}</span>
+                <ChevronDown className={`size-[18px] shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+              </button>
               {open && type && (
                 <ul id="issued-to-list" role="listbox" className="absolute left-0 right-0 top-full mt-[2px] z-10 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.2)] max-h-[220px] overflow-y-auto">
-                  {list.length === 0 && <li className="px-[12px] py-[10px]" style={f(14, 400, C.grey)}>No stores found</li>}
-                  {list.map((s) => {
+                                    {list.map((s) => {
                     const on = issuedTo === s.name;
                     return (
                       <li
@@ -337,8 +327,9 @@ function StockIssueDetails({ issuedTo, balance, onSubmit }: { issuedTo: string; 
       <div className="flex-1 overflow-y-auto flex flex-col gap-[16px] pb-[16px]">
         {/* Product tab attached to the top of the Stock Issue Details card */}
         <div className="mx-[8px] flex flex-col">
-          <div role="tablist" aria-label="Products" className="flex bg-white border-b border-[#D6D5D4]">
-            <span role="tab" aria-selected="true" className="px-[20px] py-[10px] border-b-[3px] -mb-px" style={{ ...f(15, 500, C.orange), borderColor: C.orange }}>
+          {/* PRD tab: outlined in orange, sitting straight on the card */}
+          <div role="tablist" aria-label="Products" className="flex">
+            <span role="tab" aria-selected="true" className="px-[20px] py-[8px] bg-white border border-b-[3px]" style={{ ...f(15, 500, C.orange), borderColor: C.orange }}>
               Bednets
             </span>
           </div>
@@ -351,11 +342,11 @@ function StockIssueDetails({ issuedTo, balance, onSubmit }: { issuedTo: string; 
         </div>
         <Card>
           <Title>Stock Details</Title>
-          <label className="flex flex-col gap-[6px]">
+          <label className="flex flex-col gap-[4px]">
             <Label required>Waybill number</Label>
             <input value={waybill} onChange={(e) => setWaybill(e.target.value)} className={inputCls} style={inputSt} />
           </label>
-          <label className="flex flex-col gap-[6px]">
+          <label className="flex flex-col gap-[4px]">
             <Label required>Quantity of Bednets to be sent</Label>
             <input type="number" inputMode="numeric" min={1} value={qty} onChange={(e) => setQty(e.target.value)} aria-invalid={over} className={inputCls} style={{ ...inputSt, borderColor: over ? "#B91900" : C.border }} />
             <span style={f(13, 400, over ? "#B91900" : C.grey)}>
@@ -467,7 +458,7 @@ function StockReceiptDetails({ r, onAccept, onDecline }: { r: Receipt; onAccept:
           <ReadOnly label="Batch number" value={r.batch} />
           <ReadOnly label="Expiry" value={r.expiry} />
           <ReadOnly label={`Quantity of ${r.resource} sent by warehouse`} value={r.sent} />
-          <label className="flex flex-col gap-[6px]">
+          <label className="flex flex-col gap-[4px]">
             <Label required>{`Quantity of ${r.resource} received`}</Label>
             <input
               type="number"
@@ -500,7 +491,7 @@ function StockReceiptDetails({ r, onAccept, onDecline }: { r: Receipt; onAccept:
             </>
           )}
 
-          <label className="flex flex-col gap-[6px]">
+          <label className="flex flex-col gap-[4px]">
             <Label required={short > 0}>Comments</Label>
             <textarea rows={2} value={comments} onChange={(e) => setComments(e.target.value)} className={`${inputCls} resize-none`} style={inputSt} />
           </label>
@@ -519,7 +510,7 @@ function StockReceiptDetails({ r, onAccept, onDecline }: { r: Receipt; onAccept:
             <p style={f(14)}>
               All {r.sent} {r.resource} go back to {r.from}’s balance on their next sync. Nothing is added to yours.
             </p>
-            <label className="flex flex-col gap-[6px]">
+            <label className="flex flex-col gap-[4px]">
               <Label required>Reason</Label>
               <div className="relative">
                 <select value={dReason} onChange={(e) => setDReason(e.target.value)} className={`${inputCls} appearance-none`} style={inputSt}>
@@ -531,7 +522,7 @@ function StockReceiptDetails({ r, onAccept, onDecline }: { r: Receipt; onAccept:
                 <ChevronDown className="absolute right-[12px] top-1/2 -translate-y-1/2 size-[18px] pointer-events-none" aria-hidden="true" />
               </div>
             </label>
-            <label className="flex flex-col gap-[6px]">
+            <label className="flex flex-col gap-[4px]">
               <Label required>Comments</Label>
               <textarea rows={2} value={dComments} onChange={(e) => setDComments(e.target.value)} className={`${inputCls} resize-none`} style={inputSt} />
             </label>
