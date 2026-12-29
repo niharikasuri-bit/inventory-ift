@@ -220,6 +220,7 @@ function TransactionDetails({ store, type, setType, issuedTo, setIssuedTo, onNex
   onNext: () => void;
 }) {
   const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
   const own = STORE_NAME[store];
   const list = (type === "Inter-Facility Transfer" ? PEERS : TODAY_LIST).filter((s) => s.name !== own && s.name.toLowerCase().includes(q.toLowerCase()));
   return (
@@ -239,9 +240,9 @@ function TransactionDetails({ store, type, setType, issuedTo, setIssuedTo, onNex
 
           <fieldset className="flex flex-col gap-[6px]">
             <legend className="mb-[6px]"><Label required>Transaction Type</Label></legend>
-            <div className="bg-white shadow-[0_1px_3px_rgba(0,0,0,0.2)]">
+            <div className="flex flex-col">
               {TYPES.map((t) => (
-                <label key={t} className="flex items-center gap-[12px] px-[12px] py-[12px] cursor-pointer">
+                <label key={t} className="flex items-center gap-[12px] py-[8px] cursor-pointer">
                   <input
                     type="radio"
                     name="txn-type"
@@ -260,45 +261,61 @@ function TransactionDetails({ store, type, setType, issuedTo, setIssuedTo, onNex
             </div>
           </fieldset>
 
-          {type && (
-            <div className="flex flex-col gap-[6px]">
-              <Label required>Issued to</Label>
-              <div className="relative">
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search store"
-                  aria-label="Search store"
-                  className={inputCls}
-                  style={{ ...inputSt, borderColor: C.orange }}
-                />
-                <Search className="absolute right-[12px] top-1/2 -translate-y-1/2 size-[18px]" aria-hidden="true" />
-              </div>
-              <ul role="listbox" aria-label="Issued to" className="bg-white shadow-[0_1px_3px_rgba(0,0,0,0.2)]">
-                {list.map((s) => {
-                  const on = issuedTo === s.name;
-                  return (
-                    <li
-                      key={s.name}
-                      role="option"
-                      aria-selected={on}
-                      tabIndex={0}
-                      onClick={() => setIssuedTo(s.name)}
-                      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setIssuedTo(s.name)}
-                      className="px-[12px] py-[8px] border-b border-[#EEEEEE] cursor-pointer flex items-center justify-between"
-                      style={{ background: on ? C.rowHi : "#FFFFFF" }}
-                    >
-                      <span className="flex flex-col">
-                        <span style={f(15)}>{s.name}</span>
-                        <span style={f(12, 400, C.grey)}>{s.boundary}</span>
-                      </span>
-                      {on && <Check className="size-[18px]" style={{ color: C.orange }} aria-hidden="true" />}
-                    </li>
-                  );
-                })}
-              </ul>
+          {/* Issued to: searchable dropdown; the list opens on focus or typing and closes on pick */}
+          <div className="flex flex-col gap-[6px]">
+            <Label required>Issued to</Label>
+            <div className="relative">
+              <input
+                role="combobox"
+                aria-expanded={open}
+                aria-controls="issued-to-list"
+                aria-label="Issued to"
+                disabled={!type}
+                value={open ? q : issuedTo}
+                onFocus={() => {
+                  setQ("");
+                  setOpen(true);
+                }}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setOpen(true);
+                }}
+                onBlur={() => setTimeout(() => setOpen(false), 150)}
+                placeholder="Search store"
+                className={`${inputCls} pr-[40px] disabled:bg-[#F2F2F2] disabled:cursor-not-allowed`}
+                style={{ ...inputSt, borderColor: open ? C.orange : C.border }}
+              />
+              <Search className="absolute right-[12px] top-1/2 -translate-y-1/2 size-[18px] pointer-events-none" aria-hidden="true" />
+              {open && type && (
+                <ul id="issued-to-list" role="listbox" className="absolute left-0 right-0 top-full mt-[2px] z-10 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.2)] max-h-[220px] overflow-y-auto">
+                  {list.length === 0 && <li className="px-[12px] py-[10px]" style={f(14, 400, C.grey)}>No stores found</li>}
+                  {list.map((s) => {
+                    const on = issuedTo === s.name;
+                    return (
+                      <li
+                        key={s.name}
+                        role="option"
+                        aria-selected={on}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setIssuedTo(s.name);
+                          setOpen(false);
+                        }}
+                        className="px-[12px] py-[8px] border-b border-[#EEEEEE] cursor-pointer hover:bg-[#FBEEE8] flex items-center justify-between"
+                        style={{ background: on ? C.rowHi : undefined }}
+                      >
+                        <span className="flex flex-col">
+                          <span style={f(15)}>{s.name}</span>
+                          <span style={f(12, 400, C.grey)}>{s.boundary}</span>
+                        </span>
+                        {on && <Check className="size-[18px]" style={{ color: C.orange }} aria-hidden="true" />}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
-          )}
+          </div>
         </Card>
       </div>
       <div className="shrink-0 p-[8px] bg-white">
