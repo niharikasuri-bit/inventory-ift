@@ -121,7 +121,7 @@ function BackHelp({ onBack }: { onBack?: () => void }) {
 }
 
 function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`bg-white p-[16px] flex flex-col gap-[16px] ${className}`}>{children}</div>;
+  return <div className={`bg-white mx-[8px] p-[16px] flex flex-col gap-[16px] ${className}`}>{children}</div>;
 }
 
 function Title({ children }: { children: ReactNode }) {
@@ -196,8 +196,8 @@ function ManageStock({ onReceipt, onIssue, balance }: { onReceipt: () => void; o
     </button>
   );
   return (
-    <div className="px-[16px] flex flex-col gap-[12px]">
-      <Title>Manage Stock</Title>
+    <div className="px-[8px] flex flex-col gap-[16px]">
+      <div className="px-[8px]"><Title>Manage Stock</Title></div>
       <div className="bg-white shadow-[0_1px_2px_rgba(0,0,0,0.16)] p-[12px] flex flex-col gap-[8px]">
         <span className="text-center" style={f(14, 400, C.grey)}>Stock Balance</span>
         <div className="h-[6px] rounded-full bg-[#D6D5D4] mx-[16px] overflow-hidden">
@@ -224,7 +224,7 @@ function TransactionDetails({ store, type, setType, issuedTo, setIssuedTo, onNex
   const list = (type === "Inter-Facility Transfer" ? PEERS : TODAY_LIST).filter((s) => s.name !== own && s.name.toLowerCase().includes(q.toLowerCase()));
   return (
     <>
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto pb-[16px]">
         <Card>
           <Title>Transaction Details</Title>
           <label className="flex flex-col gap-[6px]">
@@ -317,7 +317,7 @@ function StockIssueDetails({ issuedTo, balance, onSubmit }: { issuedTo: string; 
   const valid = waybill.trim() !== "" && qty !== "" && Number.isInteger(n) && n > 0 && !over;
   return (
     <>
-      <div className="flex-1 overflow-y-auto flex flex-col gap-[12px]">
+      <div className="flex-1 overflow-y-auto flex flex-col gap-[16px] pb-[16px]">
         <div className="px-[8px]">
           <span className="inline-block px-[20px] py-[8px] bg-white border-b-[3px]" style={{ ...f(15, 500, C.orange), borderColor: C.orange }}>Bednets</span>
         </div>
@@ -398,9 +398,9 @@ function Success({ title, numberLabel, number, text, primary, secondary, onPrima
 
 function Receipts({ list, onOpen }: { list: Receipt[]; onOpen: (id: string) => void }) {
   return (
-    <div className="px-[16px] flex flex-col gap-[12px]">
-      <Title>Pending Receipts</Title>
-      {list.length === 0 && <p style={f(15, 400, C.grey)}>No pending receipts.</p>}
+    <div className="px-[8px] flex flex-col gap-[16px]">
+      <div className="px-[8px]"><Title>Pending Receipts</Title></div>
+      {list.length === 0 && <p className="px-[8px]" style={f(15, 400, C.grey)}>No pending receipts.</p>}
       {list.map((r) => (
         <button key={r.id} type="button" onClick={() => onOpen(r.id)} className="bg-white shadow-[0_1px_2px_rgba(0,0,0,0.16)] p-[16px] flex flex-col gap-[8px] text-left">
           <span style={f(17, 700, C.text)}>{r.from}</span>
@@ -431,7 +431,7 @@ function StockReceiptDetails({ r, onAccept, onDecline }: { r: Receipt; onAccept:
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto flex flex-col gap-[12px]">
+      <div className="flex-1 overflow-y-auto flex flex-col gap-[16px] pb-[16px]">
         <Card>
           <Title>Stock Receipt Details</Title>
           <Row k="Resource" v={r.resource} />
