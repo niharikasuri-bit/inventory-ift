@@ -335,15 +335,20 @@ function StockIssueDetails({ issuedTo, balance, onSubmit }: { issuedTo: string; 
   return (
     <>
       <div className="flex-1 overflow-y-auto flex flex-col gap-[16px] pb-[16px]">
-        <div className="px-[8px]">
-          <span className="inline-block px-[20px] py-[8px] bg-white border-b-[3px]" style={{ ...f(15, 500, C.orange), borderColor: C.orange }}>Bednets</span>
+        {/* Product tab attached to the top of the Stock Issue Details card */}
+        <div className="mx-[8px] flex flex-col">
+          <div role="tablist" aria-label="Products" className="flex bg-white border-b border-[#D6D5D4]">
+            <span role="tab" aria-selected="true" className="px-[20px] py-[10px] border-b-[3px] -mb-px" style={{ ...f(15, 500, C.orange), borderColor: C.orange }}>
+              Bednets
+            </span>
+          </div>
+          <div className="bg-white p-[16px] flex flex-col gap-[16px]">
+            <Title>Stock Issue Details</Title>
+            <Row k="Resource" v="Bednets" />
+            <Row k="Issued To" v={issuedTo} />
+            <Row k="MRN number" v="89765431" />
+          </div>
         </div>
-        <Card>
-          <Title>Stock Issue Details</Title>
-          <Row k="Resource" v="Bednets" />
-          <Row k="Issued To" v={issuedTo} />
-          <Row k="MRN number" v="89765431" />
-        </Card>
         <Card>
           <Title>Stock Details</Title>
           <label className="flex flex-col gap-[6px]">
